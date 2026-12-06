@@ -19,20 +19,34 @@ Construction does not force an initial read. This is deliberately reported separ
 
 ## Measured sample
 
-Windows 11 x64; Intel Core i5-11260H; 8,307,642,368 bytes RAM; Node v24.14.1; Preact Signals core 1.14.5; Alien Signals 3.2.1. Inval core was commit `cbebdfa0e527b34817382d6df2f16020352013d1`, with `src/core.ts` Git blob `5f8dfd175091551fad26f5816c6a197a5776bfa4` verified before and after execution. The graph engine may change in later commits. Measured on a shared workstation; fluctuations and large standard deviations matter.
+Windows 11 x64; Intel Core i5-11260H; 8,307,642,368 bytes RAM; Node v24.14.1; Preact Signals core 1.14.5; Alien Signals 3.2.1. Inval core was commit `bd22d7679ef2455facaccaf00c2df0488375e9c9`, with `src/core.ts` Git blob `d21588e0ba4f2a0e43ce7a7dc963e4c0057a424c` verified before and after execution. The graph engine may change in later commits. Measured on a shared workstation; fluctuations and large standard deviations matter.
 
 | Case | Direct | Manual memo | Inval | Preact | Alien |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Cached dashboard reads | 4.693 ± 1.902 | 1.020 ± 0.216 | 1.877 ± 1.108 | 1.687 ± 0.620 | 0.432 ± 0.102 |
-| Chain update and read | 4.442 ± 0.835 | 9.310 ± 0.255 | 121.832 ± 10.800 | 10.070 ± 1.541 | 9.698 ± 2.288 |
-| Sparse dashboard update | 1.992 ± 0.241 | 1.079 ± 0.357 | 9.751 ± 2.147 | 4.214 ± 0.940 | 1.318 ± 0.221 |
-| Dense dashboard updates | 3.909 ± 0.697 | 11.947 ± 3.620 | 110.869 ± 24.934 | 9.458 ± 3.152 | 9.011 ± 1.408 |
-| Wide fan-out | 3.126 ± 0.432 | 5.377 ± 0.719 | 108.362 ± 25.001 | 10.838 ± 2.117 | 6.355 ± 1.006 |
-| Wide fan-in | 1.939 ± 0.222 | 2.844 ± 0.603 | 10.594 ± 0.948 | 2.793 ± 0.359 | 1.928 ± 0.238 |
-| Diamond | 1.146 ± 0.106 | 3.803 ± 2.024 | 18.206 ± 1.489 | 2.516 ± 0.633 | 2.344 ± 0.161 |
-| Shared dependency batch | 5.480 ± 1.305 | 8.728 ± 2.886 | 51.364 ± 16.493 | 9.515 ± 8.824 | 3.439 ± 0.828 |
-| Dashboard graph construction | 2.475 ± 0.541 | 12.143 ± 8.591 | 257.164 ± 120.332 | 34.005 ± 70.946 | 4.061 ± 0.752 |
+| Cached dashboard reads | 16.474 ± 5.468 | 3.489 ± 0.907 | 8.724 ± 2.686 | 4.462 ± 1.652 | 1.867 ± 0.541 |
+| Chain update and read | 22.038 ± 3.339 | 45.907 ± 6.716 | 690.429 ± 80.070 | 43.235 ± 9.674 | 37.349 ± 13.177 |
+| Sparse dashboard update | 8.999 ± 2.290 | 3.909 ± 0.944 | 26.990 ± 5.186 | 10.475 ± 3.026 | 5.991 ± 2.289 |
+| Dense dashboard updates | 16.314 ± 9.320 | 48.985 ± 13.236 | 560.686 ± 104.505 | 46.873 ± 8.837 | 55.193 ± 18.588 |
+| Wide fan-out | 24.648 ± 11.492 | 39.915 ± 17.423 | 517.522 ± 84.367 | 43.686 ± 7.118 | 33.778 ± 2.560 |
+| Wide fan-in | 9.794 ± 1.007 | 14.774 ± 4.027 | 56.015 ± 4.452 | 12.455 ± 1.533 | 8.061 ± 0.878 |
+| Diamond | 6.453 ± 0.229 | 12.690 ± 3.976 | 93.212 ± 9.663 | 12.532 ± 1.436 | 7.608 ± 1.708 |
+| Shared dependency batch | 15.726 ± 2.717 | 33.398 ± 5.395 | 211.958 ± 32.961 | 29.017 ± 2.085 | 15.026 ± 3.589 |
+| Dashboard graph construction | 18.180 ± 18.139 | 42.440 ± 8.427 | 852.452 ± 287.470 | 40.071 ± 65.096 | 89.053 ± 193.334 |
 
-Approximate retained heap per initialized dashboard graph was 11,689 bytes direct, 26,249 manual memo, 81,944 Inval, 30,643 Preact and 30,879 Alien. For the separate Inval-only 32-node graph, `why` averaged 16.128 ± 2.899 µs, `ancestors` 2.802 ± 0.877 µs, `stats` 3.297 ± 0.589 µs, and leaf-first disposal 27.988 ± 23.233 µs per graph. Disposal has high variance in this sample.
+Approximate retained heap per initialized dashboard graph was 11,667 bytes direct, 26,233 bytes manual memo, 81,988 bytes Inval, 30,345 bytes Preact, 30,985 bytes Alien. For the separate Inval-only 32-node graph, `why` averaged 45.358 ± 9.349 µs, `ancestors` 8.186 ± 1.510 µs, `stats` 8.846 ± 2.189 µs, and leaf-first disposal 79.517 ± 48.134 µs per graph. Disposal has high variance in this sample.
 
 Inval's cached dashboard read was faster than the direct recomputation in this sample, while the other cached approaches were faster still. Direct recomputation won or was competitive in several mutation cases because the formulas are cheap; Inval was slower on every measured update case and used more retained heap in this sample. These results do not isolate the cost of causal tracing from other implementation choices. Test with representative application computations before making a performance decision. The historical approximately 10× claim came from unequal workloads and has been removed.
+
+
+## Causal bookkeeping stress
+
+The following separate stress test exercises a many-source, shared-intermediate, many-output graph:
+
+```sh
+node node_modules/esbuild/bin/esbuild bench/cause-memory.ts --bundle --platform=node --format=esm --outfile=.agent/cause-memory.mjs
+node --expose-gc .agent/cause-memory.mjs
+```
+
+On the same Windows and Node environment, 1,000 inputs fed one shared computed node feeding 1,000 outputs (2,001 nodes, 2,000 edges). After initializing all outputs, the script changed all inputs in one batch and checked the first output's 1,000 causes and the final output's value. The source graph contains 1,001,000 possible source/computed pairs. Forced-GC `heapUsed` was 6,263,528 bytes before and 26,822,728 after: a 20,559,200-byte process heap increase in this single run. The batch took 376.208 ms on a loaded workstation. This difference includes engine and runtime allocations, not just cause sets; V8 heap measurements and timing vary, and it is not a leak measurement.
+
+Inval currently retains distinct pending causes per dirty computed node. A graph can have a sparse edge count but quadratically many distinct source/target cause pairs, as this example shows. Avoid relying on a fixed memory bound based only on node or edge count; measure this shape at application scale. `CAUSE_N` changes the input and output count.
