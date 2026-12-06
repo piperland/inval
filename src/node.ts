@@ -133,7 +133,7 @@ export function node<D extends Record<string, Node>, T>(options: NodeOptions<T, 
 }
 
 function recompute<T>(self: ComputedNode<T>): void {
-  const deps: Record<string, unknown> = {}
+  const deps: Record<string, unknown> = Object.create(null)
   for (let i = 0; i < self._depKeys.length; i++) {
     deps[self._depKeys[i]!] = self._depNodes[i]!.get()
   }
