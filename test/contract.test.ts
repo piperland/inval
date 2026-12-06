@@ -92,3 +92,34 @@ test('Object.is controls input no-op updates including NaN and signed zero', () 
   expect(Object.is(result.get(), -0)).toBe(true)
   expect(calls).toBe(3)
 })
+
+test('repeated dependency references are read consistently and invalidate once', () => {
+  const a = input(3)
+  let calls = 0
+  const result = node({ dependsOn: { x: a, y: a }, compute: ({ x, y }) => { calls++; return x + y } })
+  expect(result.get()).toBe(6)
+  a.set(4)
+  expect(result.get()).toBe(8)
+  expect(calls).toBe(2)
+})
+
+test('an asynchronous result is rejected rather than cached as a synchronous value', () => {
+  expect(() => node({ dependsOn: {}, compute: async () => 4 })).toThrow()
+})
+
+test('mutation of an unrelated graph during evaluation is rejected', () => {
+  const unrelated = input(3)
+  const result = node({ dependsOn: {}, compute: () => { unrelated.set(4); return 1 } })
+  expect(() => result.get()).toThrow()
+  expect(unrelated.get()).toBe(3)
+})
+
+test('construction captures the computation callback independently of later options mutation', () => {
+  const source = input(2)
+  const options = { dependsOn: { source }, compute: ({ source: value }: { source: number }) => value * 2 }
+  const result = node(options)
+  options.compute = ({ source: value }) => value * 100
+  expect(result.get()).toBe(4)
+  source.set(3)
+  expect(result.get()).toBe(6)
+})
