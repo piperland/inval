@@ -19,10 +19,10 @@ for (const kind of ['computed', 'batch'] as const) for (const realm of ['local',
       ? "Promise.reject(new Error('original rejection'))"
       : "vm.runInNewContext(\"Promise.reject(new Error('original rejection'))\")"
     const invoke = kind === 'computed'
-      ? `node({ dependsOn: {}, compute: () => ${promise} }).get()`
-      : `batch(() => ${promise})`
-    const script = `import vm from 'node:vm';\n${bundled}\ntry { ${invoke}; process.exitCode = 2 } catch (error) {
-      if (!(error instanceof TypeError) || typeof error.cause?.then !== 'function') process.exitCode = 3;
+      ? 'node({ dependsOn: {}, compute: () => rejected }).get()'
+      : 'batch(() => rejected)'
+    const script = `import vm from 'node:vm';\n${bundled}\nconst rejected = ${promise};\ntry { ${invoke}; process.exitCode = 2 } catch (error) {
+      if (!(error instanceof TypeError) || error.cause !== rejected) process.exitCode = 3;
     }
     setTimeout(() => console.log('survived'), 20);`
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 5000 })
