@@ -18,7 +18,7 @@ function make(spec: Spec, strategy: 'direct' | 'memo' | 'inval' | 'preact' | 'al
   if (strategy === 'inval') return makeInval(spec)
   const reads: (() => number)[] = []
   const setters: ((v: number) => void)[] = []
-  const children: number[][] = Array.from({ length: spec.inputs + spec.deps.length }, () => [])
+  const children: number[][] = strategy === 'memo' ? Array.from({ length: spec.inputs + spec.deps.length }, () => []) : []
   const dirty: boolean[] = []
   const cache: number[] = []
   const pending = new Set<number>()
@@ -53,7 +53,7 @@ function make(spec: Spec, strategy: 'direct' | 'memo' | 'inval' | 'preact' | 'al
   }
   for (let j = 0; j < spec.deps.length; j++) {
     const id = spec.inputs + j; const deps = spec.deps[j]!
-    for (const d of deps) children[d]!.push(id)
+    if (strategy === 'memo') for (const d of deps) children[d]!.push(id)
     const calculate = () => work(spec, deps.map(d => reads[d]!()), id)
     if (strategy === 'preact') { const n = pc(calculate); reads.push(() => n.value) }
     else if (strategy === 'alien') { const n = ac(calculate); reads.push(() => n()) }
@@ -109,8 +109,8 @@ const cases: Case[] = [
   { name: 'shared dependency batch', graph: fanin, changed: Array.from({ length: 60 }, (_, i) => i), batched: true },
 ]
 const factories: Record<string, Factory> = Object.fromEntries(['direct', 'memo', 'inval', 'preact', 'alien'].map(name => [name, (s: Spec) => make(s, name as Parameters<typeof make>[1])]))
-const iterations = Number(process.env.BENCH_ITERATIONS ?? 150)
-const warmup = Number(process.env.BENCH_WARMUP ?? 30)
+const iterations = Number(process.env.BENCH_ITERATIONS ?? 300)
+const warmup = Number(process.env.BENCH_WARMUP ?? 100)
 const trials = Number(process.env.BENCH_TRIALS ?? 7)
 function sequence(c: Case, run: Runner, start: number, count: number): number {
   let checksum = 0
@@ -177,13 +177,14 @@ for (const [name, factory] of Object.entries(factories)) {
 }
 const forceGc = (globalThis as { gc?: () => void }).gc
 if (forceGc) {
-  console.log('Approximate retained heap, bytes per constructed dashboard graph (no initial reads)')
+  console.log('Approximate retained heap, bytes per initialized dashboard graph')
   let memoryAnchor: Runner[] = []
   for (const [name, factory] of Object.entries(factories)) {
     memoryAnchor = []
     forceGc()
     const before = process.memoryUsage().heapUsed
     memoryAnchor = Array.from({ length: 500 }, () => factory(dashboard))
+    for (const graph of memoryAnchor) graph.read()
     forceGc()
     const after = process.memoryUsage().heapUsed
     console.log(`retained heap\t${name}\t${((after - before) / memoryAnchor.length).toFixed(0)}`)
