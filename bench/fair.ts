@@ -203,6 +203,11 @@ function diagnosticGraph() {
   const merge = node({ dependsOn: Object.fromEntries(branches.map((n, i) => [String(i), n])), compute: values => Object.values(values).reduce((a, b) => a + b, 0) })
   if (merge.get() !== 60) throw new Error('diagnostic setup failed')
   source.set(2)
+  const explanation = why(merge)
+  if (!explanation.dirty || explanation.causes.length !== 1 || explanation.causes[0]!.source !== source.id || explanation.causes[0]!.nodes.length !== 32 || explanation.causes[0]!.edges.length !== 60) {
+    throw new Error('diagnostic explanation validation failed')
+  }
+  if (ancestors(merge).length !== 32 || stats([merge]).edgeCount !== 60) throw new Error('diagnostic graph validation failed')
   return { source, branches, merge }
 }
 console.log('Inval-specific introspection and explicit cleanup (no competitor comparison)')
