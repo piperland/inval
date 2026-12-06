@@ -41,6 +41,7 @@ for (const seed of seeds) {
     const specs: Spec[] = []
     const nodes: Node<number>[] = []
     const actions: string[] = []
+    let failingNode: number | undefined
 
     function addInput(value: number): void {
       specs.push({ kind: 'input', value, live: true })
@@ -53,12 +54,14 @@ for (const seed of seeds) {
       const deps = Array.from({ length: count }, () => candidates[next(candidates.length)]!)
       const weights = deps.map(() => next(5) - 2)
       const offset = next(21) - 10
+      const id = specs.length
       const mapping: Record<string, Node<number>> = Object.create(null)
       deps.forEach((index, i) => { mapping[`d${i}`] = nodes[index]! })
       specs.push({ kind: 'computed', deps, weights, offset, live: true })
       nodes.push(node({
         dependsOn: mapping,
         compute: values => {
+          if (failingNode === id) throw new Error('injected computation failure')
           let result = offset
           for (let i = 0; i < count; i++) result += values[`d${i}`]! * weights[i]!
           return result % 997
@@ -87,7 +90,7 @@ for (const seed of seeds) {
       const inputs = specs.flatMap((s, i) => s.live && s.kind === 'input' ? [i] : [])
       const live = specs.flatMap((s, i) => s.live ? [i] : [])
       const target = live[next(live.length)]!
-      const operation = next(8)
+      const operation = next(9)
       if (operation === 0 || operation === 1) {
         const source = inputs[next(inputs.length)]!
         const value = next(81) - 40
@@ -118,7 +121,7 @@ for (const seed of seeds) {
       } else if (operation === 6) {
         actions.push('add formula')
         addFormula()
-      } else {
+      } else if (operation === 7) {
         const source = inputs[next(inputs.length)]!
         const value = next(81) - 40
         actions.push(`nested batch set ${source} ${value}; read ${target}`)
@@ -126,6 +129,21 @@ for (const seed of seeds) {
           batch(() => set(source, value))
           read(target)
         })
+      } else {
+        const computed = live.filter(i => specs[i]!.kind === 'computed')
+        if (computed.length) {
+          const fail = computed[next(computed.length)]!
+          actions.push(`invalidate and fail once ${fail}`)
+          nodes[fail]!.invalidate()
+          failingNode = fail
+          let caught: unknown
+          try { nodes[fail]!.get() } catch (error) { caught = error }
+          finally { failingNode = undefined }
+          if (!(caught instanceof Error) || caught.message !== 'injected computation failure') {
+            throw new Error(`Expected injected computation failure at node ${fail}`)
+          }
+          read(fail)
+        }
       }
       const current = specs.flatMap((s, i) => s.live ? [i] : [])
       const check = current[next(current.length)]!
