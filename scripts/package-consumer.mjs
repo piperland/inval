@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { build } from 'esbuild'
 
 const root = resolve(import.meta.dirname, '..')
 const tmp = mkdtempSync(join(tmpdir(), 'inval-consumer-'))
@@ -17,6 +18,8 @@ try {
   assert.equal(packed.version, '0.2.0')
   const files = packed.files.map(file => file.path)
   assert(files.includes('dist/index.js') && files.includes('dist/index.cjs'))
+  assert(files.includes('docs/SEMANTICS.md'), 'Published documentation must accompany the package')
+  assert(files.includes('examples/dashboard.mjs') && files.includes('examples/spreadsheet.mjs'))
   assert(!files.some(file => /(^|\/)(\.agent|web|node_modules)(\/|$)/.test(file)))
   const consumer = join(tmp, 'consumer')
   mkdirSync(consumer)
@@ -24,11 +27,16 @@ try {
   runNpm(['install', '--ignore-scripts', '--no-audit', '--no-fund', join(tmp, packed.filename)], consumer)
   const installed = JSON.parse(readFileSync(join(consumer, 'node_modules/@piperland/inval/package.json'), 'utf8'))
   assert.equal(Object.keys(installed.dependencies ?? {}).length, 0)
+  const treeShake = await build({ stdin: { contents: "import '@piperland/inval'", resolveDir: consumer }, bundle: true, format: 'esm', write: false, logLevel: 'silent' })
+  assert.equal(treeShake.outputFiles[0].text.trim(), '', 'An unused package import should be tree-shaken')
   const esm = `import { input, node, batch, why } from '@piperland/inval'; import assert from 'node:assert/strict'; const a=input(2); const b=input(3); const c=node({dependsOn:{a,b},compute:({a,b})=>a*b}); assert.equal(c.get(),6); a.set(4); const explanation=why(c); assert.equal(explanation.dirty,true); assert.deepEqual(explanation.causes.map(cause=>cause.source),[a.id]); assert.equal(c.get(),12); batch(()=>{a.set(5);b.set(5)}); assert.equal(c.get(),25); assert.throws(()=>a.dispose()); c.dispose(); a.dispose(); assert.throws(()=>a.get()); b.dispose();`
   writeFileSync(join(consumer, 'consumer.mjs'), esm)
   writeFileSync(join(consumer, 'consumer.cjs'), `const {input,node}=require('@piperland/inval'); const a=input(2); const b=node({dependsOn:{a},compute:({a})=>a+1}); if(b.get()!==3) throw Error('CJS failed');`)
   execFileSync(process.execPath, ['consumer.mjs'], { cwd: consumer, stdio: 'inherit' })
   execFileSync(process.execPath, ['consumer.cjs'], { cwd: consumer, stdio: 'inherit' })
+  for (const example of ['dashboard.mjs', 'spreadsheet.mjs']) {
+    execFileSync(process.execPath, [join('node_modules', '@piperland', 'inval', 'examples', example)], { cwd: consumer, stdio: 'inherit' })
+  }
   const typeSource = `import {input,node} from '@piperland/inval'; const w=input(2); const h=input(3); const area=node({dependsOn:{w,h},compute:({w,h})=>w*h}); const n:number=area.get(); /* @ts-expect-error */\nconst s:string=area.get(); void n; void s;`
   writeFileSync(join(consumer, 'consumer.mts'), typeSource)
   writeFileSync(join(consumer, 'consumer.cts'), typeSource)

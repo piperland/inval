@@ -25,7 +25,9 @@
     "dist",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "docs/*.md",
+    "examples/*.mjs"
   ],
   "sideEffects": false,
   "scripts": {
@@ -39,7 +41,8 @@
     "test:types": "tsc --noEmit --strict --target es2022 --module nodenext --moduleResolution nodenext --skipLibCheck test/inference.types.ts test/inference-extra.types.ts",
     "test:package": "node scripts/package-consumer.mjs",
     "bench:fair": "bun run bench/fair.ts",
-    "test:browser": "node scripts/package-consumer.mjs --browser"
+    "test:browser": "node scripts/package-consumer.mjs --browser",
+    "test:coverage": "vitest run --coverage"
   },
   "keywords": [
     "invalidation",
@@ -55,10 +58,13 @@
   "license": "MIT",
   "devDependencies": {
     "@preact/signals-core": "1.14.5",
+    "@vitest/coverage-v8": "4.1.12",
     "alien-signals": "3.2.1",
     "esbuild": "0.25.12",
     "playwright": "1.65.2",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
   },
   "repository": {
     "type": "git",
