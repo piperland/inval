@@ -56,4 +56,3 @@ Computations and batches are synchronous. Computations must be pure and use thei
 ## License
 
 [MIT](LICENSE).
-

@@ -18,3 +18,12 @@ test('manual and set causes accumulate without losing either', () => {
   expect(why(b).causes.map(c => [c.source, c.kind])).toContainEqual([a.id, 'manual'])
   expect(why(b).causes.map(c => [c.source, c.kind])).toContainEqual([b.id, 'manual'])
 })
+
+test('generator callbacks are rejected before invocation', () => {
+  function* generator() { yield 1 }
+  async function* asyncGenerator() { yield 1 }
+  expect(() => node({ dependsOn: {}, compute: generator })).toThrow()
+  expect(() => node({ dependsOn: {}, compute: asyncGenerator })).toThrow()
+  expect(() => batch(generator)).toThrow()
+  expect(() => batch(asyncGenerator)).toThrow()
+})

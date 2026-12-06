@@ -69,11 +69,17 @@ function flush(): void {
 }
 function assertSync(value: unknown): void {
   if (value !== null && (typeof value === 'object' || typeof value === 'function') && typeof (value as { then?: unknown }).then === 'function') {
-    throw new TypeError('Async callbacks are not supported')
+    // Observe native Promise rejections without invoking arbitrary thenables.
+    // The original result remains available to the caller through error.cause.
+    try { Promise.prototype.then.call(value, undefined, () => undefined) } catch { /* Not a native Promise. */ }
+    throw new TypeError('Async callbacks are not supported', { cause: value })
   }
 }
 function assertSyncFunction(fn: Function): void {
-  if (Object.prototype.toString.call(fn) === '[object AsyncFunction]') throw new TypeError('Async callbacks are not supported')
+  const tag = Object.prototype.toString.call(fn)
+  if (tag === '[object AsyncFunction]' || tag === '[object GeneratorFunction]' || tag === '[object AsyncGeneratorFunction]') {
+    throw new TypeError('Async and generator callbacks are not supported')
+  }
 }
 function read(state: State): unknown {
   if (state.kind === 'input' || !state.dirty) return state.value
@@ -174,8 +180,8 @@ export function batch(fn: () => unknown): Set<Node> {
     if (outer) { try { flush() } finally { affected = undefined } }
   }
 }
-function walk(start: State, upstream: boolean): State[] {
-  const result: State[] = [], seen = new Set<State>(), stack = [start]
+function walk(start: State, upstream: boolean, seen = new Set<State>()): State[] {
+  const result: State[] = [], stack = [start]
   while (stack.length) {
     const current = stack.pop()!
     if (seen.has(current)) continue
@@ -219,7 +225,7 @@ export function why(n: Node): Explanation {
 export function stats(nodes: Node[]): { nodeCount: number; inputCount: number; computedCount: number; edgeCount: number; totalComputeCalls: number } {
   guardEvaluation(); flush()
   const seen = new Set<State>()
-  for (const n of nodes) for (const s of walk(stateOf(n), true)) seen.add(s)
+  for (const n of nodes) walk(stateOf(n), true, seen)
   let inputCount = 0, computedCount = 0, edgeCount = 0, totalComputeCalls = 0
   for (const s of seen) {
     if (s.kind === 'input') inputCount++
@@ -230,7 +236,7 @@ export function stats(nodes: Node[]): { nodeCount: number; inputCount: number; c
 export function toDot(nodes: Node[]): string {
   guardEvaluation(); flush()
   const seen = new Set<State>(), lines = ['digraph inval {']
-  for (const n of nodes) for (const s of walk(stateOf(n), true)) seen.add(s)
+  for (const n of nodes) walk(stateOf(n), true, seen)
   for (const s of seen) {
     lines.push(`  "${s.handle.id}" [label="${s.handle.id} [${s.kind}]"];`)
     for (const parent of s.parents) lines.push(`  "${parent.handle.id}" -> "${s.handle.id}";`)
