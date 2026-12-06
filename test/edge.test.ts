@@ -1,58 +1,16 @@
 import { describe, it, expect } from 'bun:test'
-import { input, node, batch, why, ancestors, descendants, resetIdCounter, InvalCycleError } from '../src/index.js'
+import { input, node, batch, why, ancestors, descendants } from '../src/index.js'
 
 describe('dispose', () => {
-  it('input dispose clears children', () => {
+  it('requires disposing dependents first and detaches parent links', () => {
     const a = input(1)
-    const b = node({
-      dependsOn: { a },
-      compute: ({ a }) => (a as number) + 1,
-    })
-    b.get()
-    expect(b._children.size).toBe(0)
-    expect(a._children.size).toBe(1)
-    a.dispose()
-    expect(a._children.size).toBe(0)
-    expect(a._disposed).toBe(true)
-  })
-
-  it('computed dispose removes from parent children', () => {
-    const a = input(1)
-    const b = node({
-      dependsOn: { a },
-      compute: ({ a }) => (a as number) + 1,
-    })
-    expect(a._children.size).toBe(1)
+    const b = node({ dependsOn: { a }, compute: ({ a }) => a + 1 })
+    expect(a.inspect().childCount).toBe(1)
+    expect(() => a.dispose()).toThrow()
     b.dispose()
-    expect(a._children.size).toBe(0)
-    expect(b._disposed).toBe(true)
-    expect(b._parents.length).toBe(0)
-  })
-
-  it('dispose disconnects chain', () => {
-    const a = input(1)
-    const b = node({
-      dependsOn: { a },
-      compute: ({ a }) => (a as number) + 1,
-    })
-    const c = node({
-      dependsOn: { b },
-      compute: ({ b }) => (b as number) * 2,
-    })
-    expect(a._children.size).toBe(1)
-    expect(b._children.size).toBe(1)
-
-    b.dispose()
-
-    expect(a._children.size).toBe(0)
-    expect(b._children.size).toBe(0)
-    expect(c._parents.length).toBe(0)
-  })
-
-  it('disposed input still returns value', () => {
-    const a = input(42)
+    expect(a.inspect().childCount).toBe(0)
     a.dispose()
-    expect(a.get()).toBe(42)
+    expect(() => a.get()).toThrow()
   })
 })
 
@@ -133,15 +91,15 @@ describe('large graphs', () => {
     inputs[0]!.set(100)
 
     // only first chain should be dirty
-    expect(leaves[0]!._dirty).toBe(true)
-    expect(leaves[1]!._dirty).toBe(false)
-    expect(leaves[99]!._dirty).toBe(false)
+    expect(leaves[0]!.isDirty()).toBe(true)
+    expect(leaves[1]!.isDirty()).toBe(false)
+    expect(leaves[99]!.isDirty()).toBe(false)
 
     // only first chain recomputed
     leaves[0]!.get()
-    expect(leaves[0]!._computeCount).toBe(2)
-    expect(leaves[1]!._computeCount).toBe(1)
-    expect(leaves[99]!._computeCount).toBe(1)
+    expect(leaves[0]!.inspect().computeCount).toBe(2)
+    expect(leaves[1]!.inspect().computeCount).toBe(1)
+    expect(leaves[99]!.inspect().computeCount).toBe(1)
   })
 
   it('deep chain (50 levels): set + get works', () => {
@@ -171,11 +129,11 @@ describe('large graphs', () => {
     )
 
     fans.forEach(f => f.get())
-    fans.forEach(f => expect(f._computeCount).toBe(1))
+    fans.forEach(f => expect(f.inspect().computeCount).toBe(1))
 
     src.set(2)
     fans.forEach(f => f.get())
-    fans.forEach(f => expect(f._computeCount).toBe(2))
+    fans.forEach(f => expect(f.inspect().computeCount).toBe(2))
   })
 })
 
@@ -298,7 +256,7 @@ describe('why', () => {
     })
     b.get()
     const path = why(b)
-    expect(path.length).toBe(0)
+    expect(path.causes).toEqual([])
   })
 
   it('traces through diamond', () => {
@@ -320,7 +278,7 @@ describe('why', () => {
     d.get()
 
     a.set(5)
-    const path = why(d)
+    const path = why(d).causes[0]!.nodes
     expect(path).toContain(d.id)
     expect(path).toContain(b.id)
     expect(path).toContain(c.id)

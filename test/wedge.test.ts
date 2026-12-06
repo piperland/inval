@@ -151,20 +151,20 @@ describe('wedge: variable-height virtualized list', () => {
     totalHeight.get()
     visibleRange.get()
 
-    expect(rowHeights._computeCount).toBe(1)
-    expect(totalHeight._computeCount).toBe(1)
-    expect(visibleRange._computeCount).toBe(1)
+    expect(rowHeights.inspect().computeCount).toBe(1)
+    expect(totalHeight.inspect().computeCount).toBe(1)
+    expect(visibleRange.inspect().computeCount).toBe(1)
 
     // change width
     viewportWidth.set(400)
 
     // all three are dirty
-    expect(rowHeights._dirty).toBe(true)
-    expect(totalHeight._dirty).toBe(true)
-    expect(visibleRange._dirty).toBe(true)
+    expect(rowHeights.isDirty()).toBe(true)
+    expect(totalHeight.isDirty()).toBe(true)
+    expect(visibleRange.isDirty()).toBe(true)
 
     // scroll is NOT dirty (it wasn't changed)
-    expect(scrollTop._dirty).toBe(false)
+    expect(scrollTop.isDirty()).toBe(false)
   })
 
   it('scroll change only invalidates visibleRange', () => {
@@ -208,17 +208,17 @@ describe('wedge: variable-height virtualized list', () => {
     scrollTop.set(500)
 
     // rowHeights and totalHeight are NOT dirty
-    expect(rowHeights._dirty).toBe(false)
-    expect(totalHeight._dirty).toBe(false)
+    expect(rowHeights.isDirty()).toBe(false)
+    expect(totalHeight.isDirty()).toBe(false)
 
     // only visibleRange is dirty
-    expect(visibleRange._dirty).toBe(true)
+    expect(visibleRange.isDirty()).toBe(true)
 
     // only visibleRange recomputed
     visibleRange.get()
-    expect(visibleRange._computeCount).toBe(2)
-    expect(rowHeights._computeCount).toBe(1)
-    expect(totalHeight._computeCount).toBe(1)
+    expect(visibleRange.inspect().computeCount).toBe(2)
+    expect(rowHeights.inspect().computeCount).toBe(1)
+    expect(totalHeight.inspect().computeCount).toBe(1)
   })
 
   it('batch width + scroll changes', () => {
@@ -322,9 +322,9 @@ describe('wedge: variable-height virtualized list', () => {
     }
 
     // only visibleRange recomputed 10 times
-    expect(visibleRange._computeCount).toBe(11)
-    expect(rowHeights._computeCount).toBe(1)
-    expect(totalHeight._computeCount).toBe(1)
+    expect(visibleRange.inspect().computeCount).toBe(11)
+    expect(rowHeights.inspect().computeCount).toBe(1)
+    expect(totalHeight.inspect().computeCount).toBe(1)
 
     // width change
     viewportWidth.set(400)
@@ -332,9 +332,9 @@ describe('wedge: variable-height virtualized list', () => {
     totalHeight.get()
     visibleRange.get()
 
-    expect(rowHeights._computeCount).toBe(2)
-    expect(totalHeight._computeCount).toBe(2)
-    expect(visibleRange._computeCount).toBe(12)
+    expect(rowHeights.inspect().computeCount).toBe(2)
+    expect(totalHeight.inspect().computeCount).toBe(2)
+    expect(visibleRange.inspect().computeCount).toBe(12)
 
     const s = stats([visibleRange])
     expect(s.computedCount).toBe(2)

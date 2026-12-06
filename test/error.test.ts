@@ -1,16 +1,11 @@
 import { describe, it, expect } from 'bun:test'
-import { input, node, batch, why, ancestors, descendants, graphSize, InvalCycleError } from '../src/index.js'
+import { input, node, batch, why, ancestors, descendants, graphSize } from '../src/index.js'
 
 describe('error handling', () => {
-  it('throws on nested batch', () => {
+  it('supports nested batches', () => {
     const a = input(1)
-    expect(() => {
-      batch(() => {
-        batch(() => {
-          a.set(2)
-        })
-      })
-    }).toThrow('Cannot nest batch() calls')
+    batch(() => batch(() => a.set(2)))
+    expect(a.get()).toBe(2)
   })
 
   it('batch rethrows compute errors', () => {
@@ -42,10 +37,10 @@ describe('error handling', () => {
       compute: ({ a }) => (a as number) + 1,
     })
     b.get()
-    expect(b._dirty).toBe(false)
+    expect(b.isDirty()).toBe(false)
 
     a.invalidate()
-    expect(b._dirty).toBe(true)
+    expect(b.isDirty()).toBe(true)
   })
 
   it('input invalidate with batch', () => {
@@ -92,8 +87,7 @@ describe('error handling', () => {
     b.dispose()
 
     a.set(100)
-    expect(b._dirty).toBe(false)
-    expect(b.get()).toBe(2) // stale value
+    expect(() => b.get()).toThrow('disposed')
   })
 })
 
@@ -236,7 +230,7 @@ describe('why', () => {
       compute: ({ a }) => (a as number) + 1,
     })
     b.get()
-    expect(why(b)).toEqual([])
+    expect(why(b).causes).toEqual([])
   })
 
   it('traces single dependency', () => {
@@ -247,8 +241,8 @@ describe('why', () => {
     })
     b.get()
     a.set(10)
-    const path = why(b)
-    expect(path).toEqual([b.id, a.id])
+    const cause = why(b).causes[0]!
+    expect(cause.edges).toEqual([[a.id, b.id]])
   })
 
   it('traces chain', () => {
@@ -264,8 +258,8 @@ describe('why', () => {
     b.get()
     c.get()
     a.set(5)
-    const path = why(c)
-    expect(path).toEqual([c.id, b.id, a.id])
+    const cause = why(c).causes[0]!
+    expect(cause.edges).toEqual([[a.id, b.id], [b.id, c.id]])
   })
 
   it('traces diamond', () => {
@@ -286,7 +280,7 @@ describe('why', () => {
     c.get()
     d.get()
     a.set(5)
-    const path = why(d)
+    const path = why(d).causes[0]!.nodes
     expect(path).toContain(d.id)
     expect(path).toContain(a.id)
   })

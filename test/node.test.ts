@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test'
-import { input, node, batch, why, toDot, stats, InvalCycleError } from '../src/index.js'
+import { input, node, batch, why, toDot, stats } from '../src/index.js'
 
 describe('input', () => {
   it('creates an input node with initial value', () => {
@@ -21,9 +21,9 @@ describe('input', () => {
       compute: ({ a }) => (a as number) + 1,
     })
     b.get()
-    expect(b._computeCount).toBe(1)
+    expect(b.inspect().computeCount).toBe(1)
     a.set(1)
-    expect(b._dirty).toBe(false)
+    expect(b.isDirty()).toBe(false)
   })
 
   it('marks dependents dirty on set()', () => {
@@ -33,9 +33,9 @@ describe('input', () => {
       compute: ({ a }) => (a as number) + 1,
     })
     b.get()
-    expect(b._dirty).toBe(false)
+    expect(b.isDirty()).toBe(false)
     a.set(2)
-    expect(b._dirty).toBe(true)
+    expect(b.isDirty()).toBe(true)
   })
 
   it('inspect returns correct info', () => {
@@ -127,12 +127,12 @@ describe('node', () => {
       compute: ({ a, b }) => (a as number) + (b as number),
     })
     c.get()
-    expect(c._computeCount).toBe(1)
+    expect(c.inspect().computeCount).toBe(1)
     a.set(10)
     c.get()
-    expect(c._computeCount).toBe(2)
+    expect(c.inspect().computeCount).toBe(2)
     c.get()
-    expect(c._computeCount).toBe(2)
+    expect(c.inspect().computeCount).toBe(2)
   })
 
   it('incremental compute count tracks correctly', () => {
@@ -141,12 +141,12 @@ describe('node', () => {
       dependsOn: { a },
       compute: ({ a }) => (a as number) + 1,
     })
-    expect(b._computeCount).toBe(0)
+    expect(b.inspect().computeCount).toBe(0)
     b.get()
-    expect(b._computeCount).toBe(1)
+    expect(b.inspect().computeCount).toBe(1)
     a.set(1)
     b.get()
-    expect(b._computeCount).toBe(2)
+    expect(b.inspect().computeCount).toBe(2)
   })
 
   it('inspect returns correct info', () => {
@@ -201,15 +201,10 @@ describe('batch', () => {
     expect(sum.get()).toBe(30)
   })
 
-  it('throws on nested batch', () => {
+  it('supports nested batches', () => {
     const a = input(1)
-    expect(() => {
-      batch(() => {
-        batch(() => {
-          a.set(2)
-        })
-      })
-    }).toThrow('Cannot nest batch() calls')
+    batch(() => batch(() => a.set(2)))
+    expect(a.get()).toBe(2)
   })
 
   it('batch tracks all dirtied nodes', () => {
@@ -242,10 +237,9 @@ describe('why', () => {
     })
     b.get()
     a.set(10)
-    const path = why(b)
-    expect(path.length).toBe(2)
-    expect(path[0]).toBe(b.id)
-    expect(path[1]).toBe(a.id)
+    const cause = why(b).causes[0]!
+    expect(cause.source).toBe(a.id)
+    expect(cause.edges).toEqual([[a.id, b.id]])
   })
 
   it('traces deep chain', () => {
@@ -261,11 +255,9 @@ describe('why', () => {
     b.get()
     c.get()
     a.set(5)
-    const path = why(c)
-    expect(path.length).toBe(3)
-    expect(path[0]).toBe(c.id)
-    expect(path[1]).toBe(b.id)
-    expect(path[2]).toBe(a.id)
+    const cause = why(c).causes[0]!
+    expect(cause.source).toBe(a.id)
+    expect(cause.edges).toEqual([[a.id, b.id], [b.id, c.id]])
   })
 })
 
