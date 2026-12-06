@@ -13,13 +13,16 @@ const bundled = buildSync({
   target: 'es2022',
 }).outputFiles[0]!.text
 
-for (const kind of ['computed', 'batch'] as const) {
-  test(`${kind} callback returning a rejected promise does not crash the process`, () => {
+for (const kind of ['computed', 'batch'] as const) for (const realm of ['local', 'other'] as const) {
+  test(`${kind} callback returning a rejected ${realm} promise does not crash the process`, () => {
+    const promise = realm === 'local'
+      ? "Promise.reject(new Error('original rejection'))"
+      : "vm.runInNewContext(\"Promise.reject(new Error('original rejection'))\")"
     const invoke = kind === 'computed'
-      ? "node({ dependsOn: {}, compute: () => Promise.reject(new Error('original rejection')) }).get()"
-      : "batch(() => Promise.reject(new Error('original rejection')))"
-    const script = `${bundled}\ntry { ${invoke}; process.exitCode = 2 } catch (error) {
-      if (!(error instanceof TypeError) || !(error.cause instanceof Promise)) process.exitCode = 3;
+      ? `node({ dependsOn: {}, compute: () => ${promise} }).get()`
+      : `batch(() => ${promise})`
+    const script = `import vm from 'node:vm';\n${bundled}\ntry { ${invoke}; process.exitCode = 2 } catch (error) {
+      if (!(error instanceof TypeError) || typeof error.cause?.then !== 'function') process.exitCode = 3;
     }
     setTimeout(() => console.log('survived'), 20);`
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 5000 })
