@@ -4,7 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "declaration": true,
-    "declarationMap": true,
+    "declarationMap": false,
     "sourceMap": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -15,9 +15,19 @@
     "rootDir": "src",
     "baseUrl": ".",
     "paths": {
-      "inval": ["./src/index.ts"]
+      "inval": [
+        "./src/index.ts"
+      ]
     }
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "test", "bench", "demo"]
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "test",
+    "bench",
+    "demo"
+  ]
 }

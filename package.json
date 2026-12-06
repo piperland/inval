@@ -1,7 +1,7 @@
 {
-  "name": "@blu3ph4ntom/inval",
-  "version": "0.1.1",
-  "description": "Deterministic, incremental layout invalidation engine",
+  "name": "@piperland/inval",
+  "version": "0.2.0",
+  "description": "Incremental computation with explicit dependency graphs for TypeScript and JavaScript.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -10,9 +10,14 @@
   "jsdelivr": "./dist/inval.iife.js",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./iife": "./dist/inval.iife.js"
   },
@@ -24,40 +29,46 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "bun run scripts/build.ts",
+    "build": "node scripts/build.mjs",
     "build:types": "tsc --emitDeclarationOnly --outDir dist",
     "test": "bun test",
     "bench": "bun run bench/index.ts",
     "bench:compare": "bun run bench/compare.ts",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "bun run typecheck && bun test && bun run build"
+    "prepublishOnly": "npm run typecheck && npm run test:types && bun test && npm run build && npm run test:package",
+    "test:types": "tsc --noEmit --strict --target es2022 --module nodenext --moduleResolution nodenext --skipLibCheck test/inference.types.ts test/inference-extra.types.ts",
+    "test:package": "node scripts/package-consumer.mjs",
+    "bench:fair": "bun run bench/fair.ts",
+    "test:browser": "node scripts/package-consumer.mjs --browser"
   },
   "keywords": [
-    "layout",
     "invalidation",
     "dependency-graph",
-    "reactive",
-    "virtualization",
-    "deterministic",
-    "incremental",
+    "incremental-computation",
+    "javascript",
+    "typescript",
     "dag",
     "computed",
-    "memoization"
+    "memoization",
+    "caching"
   ],
   "license": "MIT",
   "devDependencies": {
-    "esbuild": "^0.25.11",
-    "typescript": "^5.7.0"
+    "@preact/signals-core": "1.14.5",
+    "alien-signals": "3.2.1",
+    "esbuild": "0.25.12",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Blu3ph4ntom/inval.git"
+    "url": "https://github.com/piperland/inval.git"
   },
-  "homepage": "https://github.com/Blu3ph4ntom/inval#readme",
+  "homepage": "https://github.com/piperland/inval#readme",
   "bugs": {
-    "url": "https://github.com/blu3ph4ntom/inval/issues"
+    "url": "https://github.com/piperland/inval/issues"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   }
 }
