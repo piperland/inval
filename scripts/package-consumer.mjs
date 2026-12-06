@@ -24,7 +24,7 @@ try {
   runNpm(['install', '--ignore-scripts', '--no-audit', '--no-fund', join(tmp, packed.filename)], consumer)
   const installed = JSON.parse(readFileSync(join(consumer, 'node_modules/@piperland/inval/package.json'), 'utf8'))
   assert.equal(Object.keys(installed.dependencies ?? {}).length, 0)
-  const esm = `import { input, node, batch } from '@piperland/inval'; import assert from 'node:assert/strict'; const a=input(2); const b=input(3); const c=node({dependsOn:{a,b},compute:({a,b})=>a*b}); assert.equal(c.get(),6); batch(()=>{a.set(4);b.set(5)}); assert.equal(c.get(),20);`
+  const esm = `import { input, node, batch, why } from '@piperland/inval'; import assert from 'node:assert/strict'; const a=input(2); const b=input(3); const c=node({dependsOn:{a,b},compute:({a,b})=>a*b}); assert.equal(c.get(),6); a.set(4); const explanation=why(c); assert.equal(explanation.dirty,true); assert.deepEqual(explanation.causes.map(cause=>cause.source),[a.id]); assert.equal(c.get(),12); batch(()=>{a.set(5);b.set(5)}); assert.equal(c.get(),25); assert.throws(()=>a.dispose()); c.dispose(); a.dispose(); assert.throws(()=>a.get()); b.dispose();`
   writeFileSync(join(consumer, 'consumer.mjs'), esm)
   writeFileSync(join(consumer, 'consumer.cjs'), `const {input,node}=require('@piperland/inval'); const a=input(2); const b=node({dependsOn:{a},compute:({a})=>a+1}); if(b.get()!==3) throw Error('CJS failed');`)
   execFileSync(process.execPath, ['consumer.mjs'], { cwd: consumer, stdio: 'inherit' })
