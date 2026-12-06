@@ -9,3 +9,4 @@ demo/serve.ts
 specs/
 seed.spec.ts
 opencode.json
+coverage/
