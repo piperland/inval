@@ -4,6 +4,7 @@ import type {
   Node,
   NodeOptions,
   InspectInfo,
+  DependencyValues,
 } from './types.js'
 import { generateId } from './types.js'
 import { checkForCycles, markDirty } from './graph.js'
@@ -62,7 +63,7 @@ export function input<T>(value: T): InputNode<T> {
   return self
 }
 
-export function node<T>(options: NodeOptions<T>): ComputedNode<T> {
+export function node<D extends Record<string, Node>, T>(options: NodeOptions<T, D>): ComputedNode<T> {
   const depEntries = Object.entries(options.dependsOn)
   const depKeys = depEntries.map(([k]) => k)
   const depNodes = depEntries.map(([, v]) => v)
@@ -74,7 +75,7 @@ export function node<T>(options: NodeOptions<T>): ComputedNode<T> {
     id: generateId(),
     _parents: depNodes,
     _children: new Set(),
-    _compute: options.compute,
+    _compute: deps => options.compute(deps as DependencyValues<D>),
     _depKeys: depKeys,
     _depNodes: depNodes,
     _value: undefined,

@@ -44,9 +44,13 @@ export interface InspectInfo<T = unknown> {
   childCount: number
 }
 
-export interface NodeOptions<T = unknown> {
-  dependsOn: Record<string, Node>
-  compute: (deps: Record<string, unknown>) => T
+export type DependencyValues<D extends Record<string, Node>> = {
+  [K in keyof D]: D[K] extends Node<infer T> ? T : never
+}
+
+export interface NodeOptions<T = unknown, D extends Record<string, Node> = Record<string, Node>> {
+  dependsOn: D
+  compute: (deps: DependencyValues<D>) => T
 }
 
 export type BatchFn = () => void
