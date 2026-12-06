@@ -19,7 +19,7 @@ try {
   const files = packed.files.map(file => file.path)
   assert(files.includes('dist/index.js') && files.includes('dist/index.cjs'))
   assert(files.includes('docs/SEMANTICS.md'), 'Published documentation must accompany the package')
-  assert(files.includes('examples/dashboard.mjs') && files.includes('examples/spreadsheet.mjs'))
+  assert(['dashboard.mjs', 'graph.mjs', 'spreadsheet.mjs'].every(name => files.includes(`examples/${name}`)))
   assert(!files.some(file => /(^|\/)(\.agent|web|node_modules)(\/|$)/.test(file)))
   const consumer = join(tmp, 'consumer')
   mkdirSync(consumer)
@@ -34,7 +34,7 @@ try {
   writeFileSync(join(consumer, 'consumer.cjs'), `const {input,node}=require('@piperland/inval'); const a=input(2); const b=node({dependsOn:{a},compute:({a})=>a+1}); if(b.get()!==3) throw Error('CJS failed');`)
   execFileSync(process.execPath, ['consumer.mjs'], { cwd: consumer, stdio: 'inherit' })
   execFileSync(process.execPath, ['consumer.cjs'], { cwd: consumer, stdio: 'inherit' })
-  for (const example of ['dashboard.mjs', 'spreadsheet.mjs']) {
+  for (const example of ['dashboard.mjs', 'graph.mjs', 'spreadsheet.mjs']) {
     execFileSync(process.execPath, [join('node_modules', '@piperland', 'inval', 'examples', example)], { cwd: consumer, stdio: 'inherit' })
   }
   const typeSource = `import {input,node} from '@piperland/inval'; const w=input(2); const h=input(3); const area=node({dependsOn:{w,h},compute:({w,h})=>w*h}); const n:number=area.get(); /* @ts-expect-error */\nconst s:string=area.get(); void n; void s;`

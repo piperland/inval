@@ -36,6 +36,7 @@ jobs:
       - run: npm run build
       - run: node examples/spreadsheet.mjs
       - run: node examples/dashboard.mjs
+      - run: node examples/graph.mjs
       - run: npm run test:package
       - if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: npx playwright install --with-deps chromium
