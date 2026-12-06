@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (release candidate)
+## 0.2.0
 
 - Move the package namespace to `@piperland/inval` and repository to `piperland/inval`.
 - Infer computed callback dependency values and result types.
